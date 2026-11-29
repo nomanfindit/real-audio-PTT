@@ -2,7 +2,7 @@
 
 | Guide | Purpose |
 | --- | --- |
-| [Guide](wiki/README.md) | Task-oriented guide: getting started, architecture, AMRE, floor control, testing, FAQ |
+| [Wiki](https://github.com/nomanfindit/real-audio-PTT/wiki) | Task-oriented guide: getting started, architecture, AMRE, floor control, testing, FAQ |
 | [Local testing](LOCAL_TESTING.md) | Install, run, two-client tests, recovery and troubleshooting |
 | [API and configuration](guides/API.md) | Control routes, environment and standalone AMRE usage |
 | [Architecture V2](ARCHITECTURE_V2.md) | Layer boundaries, AMRE modes, capabilities and deadlines |
