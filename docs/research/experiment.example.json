@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "kind": "proposed-experiment-configuration",
+  "results": null,
+  "useCase": "onsite-uplink-independence",
+  "hypothesis": "Local audio remains usable during uplink-only outage when local media/control paths remain reachable",
+  "models": ["sdk-baseline", "nrm-reactive", "amre-proactive"],
+  "devices": "Record actual hardware and OS before execution",
+  "network": "Controlled WLAN with on-site SFU; declare AP, addressing and media ports",
+  "impairment": "Disable upstream internet route without disabling LAN",
+  "randomizationSeed": 42,
+  "seedScope": "trial order; physical network behavior is not deterministic",
+  "independentPairs": null,
+  "sampleSizePlan": "Pilot followed by power analysis",
+  "measurements": ["shared-clock acoustic latency", "audible gaps", "floor delay", "failure rate", "bytes per minute", "energy per minute"],
+  "failurePolicy": "Retain all failed and timed-out trials; declare censoring before analysis",
+  "ethics": "Obtain consent before recording participants; prefer generated probes for the first pilot"
+}

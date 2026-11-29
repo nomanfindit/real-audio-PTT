@@ -1,0 +1,8 @@
+name: nrm_core
+description: Transport-independent Call10 resilience controller.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: '>=3.10.0 <4.0.0'
+dev_dependencies:
+  test: ^1.26.0
