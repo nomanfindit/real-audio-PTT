@@ -60,6 +60,8 @@ docs/IMPLEMENTATION.md
 docs/LOCAL_TESTING.md
 docs/README.md
 docs/VALIDATION.md
+docs/assets/lab-synthetic.png
+docs/assets/lab-talking.png
 docs/guides/API.md
 docs/guides/GITHUB_UPLOAD.md
 docs/guides/RESEARCH.md

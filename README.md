@@ -1,23 +1,49 @@
-# Call10 RTC research lab and AMRE
+<div align="center">
+
+# Call10 · Real-Audio PTT Lab
+
+**An open push-to-talk research lab with real WebRTC audio, a fenced floor-control server,<br>and AMRE, a standalone engine that plans around network trouble before it is heard.**
 
 [![Research checks](https://github.com/nomanfindit/real-audio-PTT/actions/workflows/ci.yml/badge.svg)](https://github.com/nomanfindit/real-audio-PTT/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/nomanfindit/real-audio-PTT?include_prereleases&label=release)](https://github.com/nomanfindit/real-audio-PTT/releases)
 [![Container](https://img.shields.io/badge/ghcr.io-real--audio--ptt-blue?logo=docker)](https://github.com/nomanfindit/real-audio-PTT/pkgs/container/real-audio-ptt)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/nomanfindit/real-audio-PTT?style=flat&logo=github)](https://github.com/nomanfindit/real-audio-PTT/stargazers)
 
-Local real-audio PTT laboratory with an independent **Adaptive Multipath Resilience Engine (AMRE)**. The web lab supports two real LiveKit clients, server-controlled publishing permissions, real WebRTC statistics, configurable monitoring, experimental forecasting and operation deadlines. The original synthetic state-machine lab remains a separate tab.
+[Quick start](#-quick-start) · [What's inside](#-whats-inside) · [How it works](#-how-it-works) · [Wiki](https://github.com/nomanfindit/real-audio-PTT/wiki) · [Roadmap](docs/guides/ROADMAP.md) · [Contribute](#-contributing)
 
-## Quick start with Docker
+<img src="docs/assets/lab-talking.png" alt="The lab during a live talk burst: floor granted, microphone live, real RTC statistics and the experiment timeline" width="820">
 
-No Flutter, Node.js or LiveKit installation is needed. From a clone of this repository:
+<sub>A real talk burst between two browser clients through a local LiveKit SFU. Every number on screen is measured, and anything unmeasured says so.</sub>
+
+</div>
+
+## ✨ Why this exists
+
+Push-to-talk lives or dies in the first few hundred milliseconds: who gets the floor, how fast the microphone opens, and what happens when the network degrades mid-sentence. Most demos fake the hard parts. This lab does not.
+
+- 🎙️ **Real audio, not a simulation.** Two clients talk through a real LiveKit SFU with real WebRTC statistics.
+- 🔒 **One speaker at a time, enforced by the server.** The floor service grants fenced, five-second publishing leases and revokes them at the SFU.
+- 🧠 **AMRE plans ahead.** A pure-Dart library forecasts RTT and loss trends, enforces deadlines, and only requests actions the transport can actually perform.
+- 📊 **Built for experiments.** Versioned JSON/CSV exports, a seeded paired-trial runner, acoustic probe analysis and descriptive statistics.
+- 🧪 **Honest by design.** Unsupported capabilities are reported as unsupported, and unmeasured values stay empty instead of being invented.
+
+## 🚀 Quick start
+
+No Flutter, Node.js or LiveKit installation is needed. You need Docker and a clone of this repository:
 
 ```sh
+git clone https://github.com/nomanfindit/real-audio-PTT.git
+cd real-audio-PTT
 docker compose up
 ```
 
-Open http://127.0.0.1:8080 in two tabs, join both, and hold PTT in one. [`compose.yaml`](compose.yaml) starts a LiveKit development SFU and the prebuilt lab image `ghcr.io/nomanfindit/real-audio-ptt`, both published on loopback only with LiveKit's public example credentials. The Compose setup passed the real-browser RTC smoke tests on Docker Desktop for macOS; Linux and Windows hosts are untested.
+Open http://127.0.0.1:8080 in **two tabs**, press **Join live room** in both, then hold the talk button in one. Allow microphone access and use headphones to avoid feedback.
 
-To use a LiveKit server you already run on the host instead:
+[`compose.yaml`](compose.yaml) starts a LiveKit development SFU and the prebuilt lab image, both on loopback only. This setup passed the real-browser RTC smoke tests on Docker Desktop for macOS; Linux and Windows hosts are untested.
+
+<details>
+<summary><b>Use a LiveKit server you already run</b></summary>
 
 ```sh
 docker run --rm -p 127.0.0.1:8080:8080 \
@@ -26,9 +52,12 @@ docker run --rm -p 127.0.0.1:8080:8080 \
   ghcr.io/nomanfindit/real-audio-ptt:latest
 ```
 
-Each [release](https://github.com/nomanfindit/real-audio-PTT/releases) also attaches the prebuilt web client with checksums. The image is a development convenience and follows the same [security policy](SECURITY.md) as the source: keep it on loopback.
+</details>
 
-## Run from source
+<details>
+<summary><b>Run from source</b></summary>
+
+Tested toolchain: Flutter 3.44.0 / Dart 3.12.0, Node.js 26, Python 3.12+ and LiveKit Server 1.13.11.
 
 ```sh
 cd apps/reference_ptt
@@ -40,32 +69,102 @@ cd ../..
 ./scripts/start-local.sh
 ```
 
-Open http://127.0.0.1:8080 in two tabs, join both, and hold PTT in one. Allow microphone access, enable playback if needed, and use headphones. The floor lease lasts at most five seconds.
+Then open http://127.0.0.1:8080 in two tabs. See [local testing](docs/LOCAL_TESTING.md) for two-device setup, smoke tests and troubleshooting.
 
-## Implementation
+</details>
 
-- `packages/amre_core`: standalone deadline, forecast, capability/mode planning and eligible-route scoring.
-- `packages/nrm_core`: reactive state machine, configurable elapsed-time hysteresis and generation fencing.
-- `apps/reference_ptt`: real LiveKit audio, OS interface availability, RTP statistics, runtime encoder ceiling, SDK reconnect events, JSON/CSV downloads and a separate synthetic lab.
-- `services/floor`: local session issuer and serialized SFU publishing authority with fenced leases and request deadlines.
-- `experiments`: real-browser workload runner, acoustic probe analyzer, Linux netem helper and descriptive statistics.
+## 📦 What's inside
 
-The current media adapter provides one LiveKit SFU path. Multipath, packet duplication, packet-level deadline recovery, local offline P2P, priority/preemption, regional routing, native background services and remote policy distribution are not implemented. Physical handover, acoustic performance targets, energy cost and thesis hypotheses remain unvalidated. Eco/Performance/Critical are policy intents; execution is gated by actual adapter capabilities.
+| Component | What it does | Stack |
+| --- | --- | --- |
+| [`packages/amre_core`](packages/amre_core) | Adaptive Multipath Resilience Engine: trend forecast, deadlines, capability and mode planning, eligible-route scoring. No Flutter or network dependencies. | Dart |
+| [`packages/nrm_core`](packages/nrm_core) | Reactive resilience state machine with elapsed-time hysteresis and generation fencing. | Dart |
+| [`apps/reference_ptt`](apps/reference_ptt) | The lab client: live LiveKit audio, RTC statistics, runtime encoder ceiling, reconnect handling, JSON/CSV export and a separate synthetic lab. | Flutter |
+| [`services/floor`](services/floor) | Session issuer and serialized floor authority with fenced leases and request deadlines. | Node.js |
+| [`experiments`](experiments) | Real-browser workload runner, acoustic probe analyzer, Linux NetEm helper and statistics. | Python, JS |
 
-[Local setup and test procedures](docs/LOCAL_TESTING.md) · [Architecture V2](docs/ARCHITECTURE_V2.md) · [Original source interpretation](docs/IMPLEMENTATION.md)
+Use AMRE on its own in any Dart project:
 
-Original code is licensed under [Apache-2.0](LICENSE). Dependencies retain their own licenses; see [third-party notices](THIRD_PARTY_NOTICES.md). This is a research preview, not a production or certified communications release.
+```dart
+import 'package:amre_core/amre_core.dart';
 
-## Development and research
+final policy = AmrePolicy(mode: OperatingMode.performance);
+policy.add(NetworkPoint(
+  at: const Duration(milliseconds: 250), rttMs: 80, lossPercent: 0,
+));
+final plan = policy.evaluate(
+  now: const Duration(milliseconds: 250),
+  deadline: const Deadline(
+    createdAt: Duration.zero, budget: Duration(milliseconds: 1000),
+  ),
+);
+// One observation is not enough: the plan observes instead of inventing a forecast.
+```
 
-Tested local toolchain: Flutter 3.44.0 / Dart 3.12.0, Node.js 26, Python 3.12+ (standard library tools) and LiveKit Server 1.13.11. Install these before following the quickstart. Flutter's Android integration may regenerate Gradle wrapper files during setup; native builds additionally require the Android SDK and Java 17-compatible toolchain.
+## 🧭 How it works
 
-Run `./scripts/check.sh` for the source checks. CI repeats these checks and builds the web client on every push. Pushing a `v*` tag runs the release workflow, which repeats the checks, publishes the container image to GitHub Packages and creates the GitHub release. Real RTC smoke tests require a running local SFU and Chrome and are documented separately.
+```mermaid
+flowchart LR
+  UI[Flutter PTT client] -->|request floor| Floor[Floor authority]
+  Floor -->|grant or revoke publish| SFU[LiveKit SFU]
+  UI --> Adapter[LiveKit adapter]
+  Adapter <-->|real audio| SFU
+  Adapter --> Stats[RTC statistics]
+  Stats --> AMRE[AMRE forecast and deadlines]
+  AMRE --> Gate[Capability and transmit gates]
+  Gate --> Adapter
+  Stats --> Export[JSON and CSV exports]
+```
 
-Start with the [documentation index](docs/README.md). See [contributing](CONTRIBUTING.md), [security](SECURITY.md), [research roadmap](docs/guides/ROADMAP.md), [changelog](CHANGELOG.md), and [GitHub upload instructions](docs/guides/GITHUB_UPLOAD.md).
+1. **Hold to talk.** The client asks the floor service for the floor with a usefulness budget (250 ms by default). A late grant is rejected instead of opening the microphone too late.
+2. **The server decides.** The floor service grants one fenced lease at a time and flips publishing permission at the SFU. Stale releases and expired requests are harmless.
+3. **AMRE watches the transport.** It fits a trend to recent RTT and loss observations and, when the forecast exceeds the budget, lowers the encoder ceiling before audio visibly degrades.
+4. **Everything is recorded.** Each trial exports its settings, event timeline and real RTC samples for paired comparison of SDK baseline, reactive and proactive policies.
 
-## Real-world applications and R&D
+<div align="center">
+<img src="docs/assets/lab-synthetic.png" alt="The synthetic policy tab with network controls for healthy, congested and outage conditions" width="720">
 
-The recommended first pilot is on-site operations with a local SFU: routine coordination should not depend on an internet uplink when the LAN remains reachable. Moving Wi-Fi/cellular teams and hybrid site/remote operations require additional transport and authorization work. These are proposed pilots, not deployed customer claims.
+<sub>The synthetic tab drives the reactive state machine with simulated network conditions. No microphone needed.</sub>
+</div>
 
-Read the [use cases](docs/research/USE_CASES.md), [expanded R&D scope](docs/research/RND_SCOPE.md), and [example experiment configuration](docs/research/experiment.example.json) for workflows, gaps, measurement methods and staged deliverables.
+## 📍 Project status
+
+This is a **research preview**. It is not a production or certified communications release, and the table below is deliberately blunt.
+
+| Works today | Not implemented yet |
+| --- | --- |
+| Real two-client audio through one LiveKit SFU | Multipath and packet duplication |
+| Server-enforced exclusive floor with fenced leases | Priority and preemption |
+| Trend forecast, operation deadlines, encoder ceiling control | Per-packet deadline recovery |
+| Automatic rejoin with capped, jittered backoff | Offline local P2P and regional routing |
+| JSON/CSV exports and seeded paired browser workloads | Native background services |
+| Unit tests for both cores, the floor service and the app; real-browser smoke tests | Physical handover, acoustic latency and energy measurements |
+
+Eco, Performance and Critical are policy intents; execution is gated by what the adapter can actually do. The performance targets in the [roadmap](docs/guides/ROADMAP.md) are research hypotheses, not results.
+
+## 📚 Documentation
+
+| Start here | Go deeper |
+| --- | --- |
+| [Wiki](https://github.com/nomanfindit/real-audio-PTT/wiki) | [Architecture V2](docs/ARCHITECTURE_V2.md) |
+| [Local testing](docs/LOCAL_TESTING.md) | [Research protocol](docs/guides/RESEARCH.md) |
+| [API and configuration](docs/guides/API.md) | [R&D scope](docs/research/RND_SCOPE.md) |
+| [Real-world use cases](docs/research/USE_CASES.md) | [Validation record](docs/VALIDATION.md) |
+
+The full index is in [docs/README.md](docs/README.md).
+
+## 🤝 Contributing
+
+Contributions, experiment reports and critical reviews are welcome. Good first areas:
+
+- Run the lab on **Linux or Windows** and report whether the Compose setup works.
+- Try it on **two physical devices** over a LAN and share what broke.
+- Add a second **media adapter** or a new forecasting baseline to AMRE.
+
+Run `./scripts/check.sh` before opening a pull request, and read [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Pushing a `v*` tag runs the release workflow, which repeats the checks, publishes the container image and creates the GitHub release.
+
+If this project is useful to your work, a ⭐ helps other people find it.
+
+## 📄 License
+
+Original code is licensed under [Apache-2.0](LICENSE). Dependencies keep their own licenses; see the [third-party notices](THIRD_PARTY_NOTICES.md).
