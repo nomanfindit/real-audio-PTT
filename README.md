@@ -10,7 +10,7 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/nomanfindit/real-audio-PTT?style=flat&logo=github)](https://github.com/nomanfindit/real-audio-PTT/stargazers)
 
-[Quick start](#-quick-start) · [What's inside](#-whats-inside) · [How it works](#-how-it-works) · [Wiki](https://github.com/nomanfindit/real-audio-PTT/wiki) · [Roadmap](docs/guides/ROADMAP.md) · [Contribute](#-contributing)
+[Quick start](#-quick-start) · [What's inside](#-whats-inside) · [How it works](#-how-it-works) · [Wiki](docs/wiki/README.md) · [Roadmap](docs/guides/ROADMAP.md) · [Contribute](#-contributing)
 
 <img src="docs/assets/lab-talking.png" alt="The lab during a live talk burst: floor granted, microphone live, real RTC statistics and the experiment timeline" width="820">
 
@@ -146,7 +146,7 @@ Eco, Performance and Critical are policy intents; execution is gated by what the
 
 | Start here | Go deeper |
 | --- | --- |
-| [Wiki](https://github.com/nomanfindit/real-audio-PTT/wiki) | [Architecture V2](docs/ARCHITECTURE_V2.md) |
+| [Wiki](docs/wiki/README.md) | [Architecture V2](docs/ARCHITECTURE_V2.md) |
 | [Local testing](docs/LOCAL_TESTING.md) | [Research protocol](docs/guides/RESEARCH.md) |
 | [API and configuration](docs/guides/API.md) | [R&D scope](docs/research/RND_SCOPE.md) |
 | [Real-world use cases](docs/research/USE_CASES.md) | [Validation record](docs/VALIDATION.md) |
