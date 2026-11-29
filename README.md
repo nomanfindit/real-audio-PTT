@@ -2,15 +2,14 @@
 
 # Call10 · Real-Audio PTT Lab
 
-**An open push-to-talk research lab with real WebRTC audio, a fenced floor-control server,<br>and AMRE, a standalone engine that plans around network trouble before it is heard.**
+**A push-to-talk research lab you can run with one command: real WebRTC audio through a LiveKit SFU,<br>a floor-control server with fenced leases, and a small Dart engine that reacts to a degrading network before the audio does.**
 
 [![Research checks](https://github.com/nomanfindit/real-audio-PTT/actions/workflows/ci.yml/badge.svg)](https://github.com/nomanfindit/real-audio-PTT/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/nomanfindit/real-audio-PTT?include_prereleases&label=release)](https://github.com/nomanfindit/real-audio-PTT/releases)
 [![Container](https://img.shields.io/badge/ghcr.io-real--audio--ptt-blue?logo=docker)](https://github.com/nomanfindit/real-audio-PTT/pkgs/container/real-audio-ptt)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/nomanfindit/real-audio-PTT?style=flat&logo=github)](https://github.com/nomanfindit/real-audio-PTT/stargazers)
 
-[Quick start](#-quick-start) · [What's inside](#-whats-inside) · [How it works](#-how-it-works) · [Wiki](https://github.com/nomanfindit/real-audio-PTT/wiki) · [Roadmap](docs/guides/ROADMAP.md) · [Contribute](#-contributing)
+[Quick start](#quick-start) · [Design notes](#design-notes) · [What's inside](#whats-inside) · [Status](#project-status) · [Wiki](https://github.com/nomanfindit/real-audio-PTT/wiki) · [Roadmap](docs/guides/ROADMAP.md) · [Contribute](#contributing)
 
 <img src="docs/assets/lab-talking.png" alt="The lab during a live talk burst: floor granted, microphone live, real RTC statistics and the experiment timeline" width="820">
 
@@ -18,19 +17,21 @@
 
 </div>
 
-## ✨ Why this exists
+## Why this exists
 
-Push-to-talk lives or dies in the first few hundred milliseconds: who gets the floor, how fast the microphone opens, and what happens when the network degrades mid-sentence. Most demos fake the hard parts. This lab does not.
+Push-to-talk is decided in the first few hundred milliseconds: who gets the floor, how fast the microphone opens, and what happens when the network degrades mid-sentence. This lab is a place to test ideas about that against real media instead of a simulator, and to say precisely what was measured and what was not.
 
-- 🎙️ **Real audio, not a simulation.** Two clients talk through a real LiveKit SFU with real WebRTC statistics.
-- 🔒 **One speaker at a time, enforced by the server.** The floor service grants fenced, five-second publishing leases and revokes them at the SFU.
-- 🧠 **AMRE plans ahead.** A pure-Dart library forecasts RTT and loss trends, enforces deadlines, and only requests actions the transport can actually perform.
-- 📊 **Built for experiments.** Versioned JSON/CSV exports, a seeded paired-trial runner, acoustic probe analysis and descriptive statistics.
-- 🧪 **Honest by design.** Unsupported capabilities are reported as unsupported, and unmeasured values stay empty instead of being invented.
+- **Real audio.** Two clients talk through a real LiveKit SFU, and the numbers on screen are real WebRTC statistics.
+- **One speaker at a time, enforced by the server.** The floor service grants fenced, five-second publishing leases and revokes them at the SFU, so a misbehaving client cannot keep talking.
+- **A policy engine with no I/O.** AMRE is a pure-Dart library that forecasts RTT and loss trends, enforces deadlines, and only requests actions the transport says it can perform.
+- **Built for experiments.** Versioned JSON/CSV exports, a seeded paired-trial runner, an acoustic probe analyzer and summary statistics.
+- **No invented numbers.** Unsupported capabilities are reported as unsupported, and unmeasured values stay empty.
 
-## 🚀 Quick start
+It is a research preview. The [status table](#project-status) lists what does not exist yet, and it is a long list.
 
-No Flutter, Node.js or LiveKit installation is needed. You need Docker and a clone of this repository:
+## Quick start
+
+No Flutter, Node.js or LiveKit installation is needed, only Docker:
 
 ```sh
 git clone https://github.com/nomanfindit/real-audio-PTT.git
@@ -40,7 +41,13 @@ docker compose up
 
 Open http://127.0.0.1:8080 in **two tabs**, press **Join live room** in both, then hold the talk button in one. Allow microphone access and use headphones to avoid feedback.
 
-[`compose.yaml`](compose.yaml) starts a LiveKit development SFU and the prebuilt lab image, both on loopback only. This setup passed the real-browser RTC smoke tests on Docker Desktop for macOS; Linux and Windows hosts are untested.
+[`compose.yaml`](compose.yaml) starts a LiveKit development SFU and the prebuilt lab image, both bound to loopback only, using LiveKit's public example credentials. CI runs this exact path on Linux on every push and sends real WebRTC audio through it with two headless Chrome clients; it was also verified on Docker Desktop for macOS. Windows is untested.
+
+Without cloning:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/nomanfindit/real-audio-PTT/main/compose.yaml | docker compose -f - up
+```
 
 <details>
 <summary><b>Use a LiveKit server you already run</b></summary>
@@ -73,7 +80,21 @@ Then open http://127.0.0.1:8080 in two tabs. See [local testing](docs/LOCAL_TEST
 
 </details>
 
-## 📦 What's inside
+## Design notes
+
+The decisions that shape the system, and the places most worth criticising:
+
+- **The lease clock starts before the SFU call.** A grant's five-second deadline is set before the permission RPC, so a slow SFU cannot stretch a speaker's turn.
+- **Revocation fails closed.** If removing the previous speaker's publish permission fails, the floor stays held and nobody else is granted it until revocation succeeds. A stuck floor is annoying; two people publishing is the bug this exists to prevent.
+- **Epochs are fenced and persisted.** Every grant gets a monotonically increasing epoch written to disk. A release carrying an old epoch is a no-op, so a delayed release cannot end someone else's turn.
+- **Requests carry a usefulness deadline.** The client says how long a grant is still worth having (250 ms by default). The server rejects requests that expired in its queue, and the client discards a grant that arrives late instead of opening the microphone after you have stopped caring.
+- **The forecast is deliberately simple.** It is a least-squares trend over the last four seconds of RTT and loss, projected at most 750 ms ahead, and it needs at least four fresh samples before it says anything. The confidence score is a fit heuristic, not a probability, and the code says so.
+- **Capabilities gate intent.** "Critical" mode would like packet duplication, but the only adapter is a single SFU path, so the plan reports duplication as unavailable instead of pretending. Modes do not conjure network paths.
+- **Downgrades are immediate, upgrades wait.** The encoder ceiling drops as soon as the policy asks (24 → 16 → 12 kbps) and only rises after two seconds of stable recommendation, to avoid oscillation.
+
+The floor authority is about [60 lines](services/floor/floor.mjs) and the policy engine about [270](packages/amre_core/lib/amre_core.dart), so both are quick to read and criticise.
+
+## What's inside
 
 | Component | What it does | Stack |
 | --- | --- | --- |
@@ -101,7 +122,7 @@ final plan = policy.evaluate(
 // One observation is not enough: the plan observes instead of inventing a forecast.
 ```
 
-## 🧭 How it works
+## How it works
 
 ```mermaid
 flowchart LR
@@ -127,7 +148,7 @@ flowchart LR
 <sub>The synthetic tab drives the reactive state machine with simulated network conditions. No microphone needed.</sub>
 </div>
 
-## 📍 Project status
+## Project status
 
 This is a **research preview**. It is not a production or certified communications release, and the table below is deliberately blunt.
 
@@ -142,7 +163,7 @@ This is a **research preview**. It is not a production or certified communicatio
 
 Eco, Performance and Critical are policy intents; execution is gated by what the adapter can actually do. The performance targets in the [roadmap](docs/guides/ROADMAP.md) are research hypotheses, not results.
 
-## 📚 Documentation
+## Documentation
 
 | Start here | Go deeper |
 | --- | --- |
@@ -153,18 +174,16 @@ Eco, Performance and Critical are policy intents; execution is gated by what the
 
 The full index is in [docs/README.md](docs/README.md).
 
-## 🤝 Contributing
+## Contributing
 
 Contributions, experiment reports and critical reviews are welcome. Good first areas:
 
-- Run the lab on **Linux or Windows** and report whether the Compose setup works.
+- Run the Compose setup on **Windows** and report whether it works.
 - Try it on **two physical devices** over a LAN and share what broke.
 - Add a second **media adapter** or a new forecasting baseline to AMRE.
 
 Run `./scripts/check.sh` before opening a pull request, and read [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Pushing a `v*` tag runs the release workflow, which repeats the checks, publishes the container image and creates the GitHub release.
 
-If this project is useful to your work, a ⭐ helps other people find it.
-
-## 📄 License
+## License
 
 Original code is licensed under [Apache-2.0](LICENSE). Dependencies keep their own licenses; see the [third-party notices](THIRD_PARTY_NOTICES.md).
