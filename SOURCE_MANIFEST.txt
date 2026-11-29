@@ -1,10 +1,13 @@
+.dockerignore
 .github/ISSUE_TEMPLATE/bug_report.md
 .github/ISSUE_TEMPLATE/research_proposal.md
 .github/pull_request_template.md
 .github/workflows/ci.yml
+.github/workflows/release.yml
 .gitignore
 CHANGELOG.md
 CONTRIBUTING.md
+Dockerfile
 LICENSE
 NOTICE
 README.md
@@ -51,6 +54,7 @@ apps/reference_ptt/web/icons/Icon-maskable-192.png
 apps/reference_ptt/web/icons/Icon-maskable-512.png
 apps/reference_ptt/web/index.html
 apps/reference_ptt/web/manifest.json
+compose.yaml
 docs/ARCHITECTURE_V2.md
 docs/IMPLEMENTATION.md
 docs/LOCAL_TESTING.md

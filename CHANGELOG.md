@@ -10,5 +10,6 @@ Initial source distribution for public research and review.
 - Separate synthetic lab, CSV/JSON export, repeatable browser workloads.
 - Acoustic probe analysis, descriptive statistics and Linux NetEm helper.
 - Locally served web renderer and loopback ICE development configuration.
+- Container image and Compose file for a one-command local lab; tagged releases publish the image and prebuilt web client.
 
 No physical handover, multipath, certified reliability or acoustic performance target is claimed. See the validation record for the scope of completed engineering tests.

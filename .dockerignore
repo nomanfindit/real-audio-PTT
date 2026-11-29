@@ -1,0 +1,10 @@
+*
+!LICENSE
+!NOTICE
+!THIRD_PARTY_NOTICES.md
+!third_party
+!services/floor/package.json
+!services/floor/package-lock.json
+!services/floor/floor.mjs
+!services/floor/server.mjs
+!apps/reference_ptt/build/web

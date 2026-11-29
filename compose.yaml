@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+# One-command local lab: LiveKit development SFU plus the Call10 lab image.
+# Loopback only, with LiveKit's public example credentials. Not a deployment.
+#   docker compose up
+# then open http://127.0.0.1:8080 in two browser tabs.
+services:
+  livekit:
+    image: livekit/livekit-server:v1.13.11
+    command: --dev --bind 0.0.0.0 --node-ip 127.0.0.1
+    environment:
+      LIVEKIT_CONFIG: |
+        port: 7880
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+    ports:
+      - "127.0.0.1:7880:7880"
+      - "127.0.0.1:7881:7881"
+      - "127.0.0.1:7882:7882/udp"
+  lab:
+    image: ghcr.io/nomanfindit/real-audio-ptt:latest
+    environment:
+      LIVEKIT_URL: ws://livekit:7880
+      LIVEKIT_PUBLIC_URL: ws://127.0.0.1:7880
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - livekit
+    restart: on-failure
