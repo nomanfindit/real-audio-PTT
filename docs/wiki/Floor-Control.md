@@ -15,11 +15,11 @@ In push-to-talk, the **floor** is the right to speak. `services/floor` is a smal
 ```mermaid
 stateDiagram-v2
   [*] --> Free
-  Free --> Granted: acquire, SFU allows publish
-  Granted --> Free: release with matching epoch
-  Granted --> Free: lease expires, SFU revokes publish
-  Granted --> Granted: same identity and requestId repeats
-  Free --> Free: stale release ignored
+  Free --> Granted: acquire
+  Granted --> Free: release
+  Granted --> Free: lease expiry
+  Granted --> Granted: repeated request
+  Free --> Free: stale release
 ```
 
 | Situation | Result |
